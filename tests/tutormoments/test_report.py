@@ -86,6 +86,28 @@ def six_pairs():
     return scenarios, annotations
 
 
+@pytest.mark.parametrize("shorter", ["scenarios", "annotations"])
+def test_aggregate_rejects_unpaired_rows(six_pairs, shorter):
+    scenarios, annotations = six_pairs
+    if shorter == "scenarios":
+        scenarios.pop()
+    else:
+        annotations.pop()
+    with pytest.raises(ValueError):
+        aggregate(scenarios, annotations)
+
+
+def test_aggregate_checks_scenario_ids_when_available():
+    scenarios = [_make_scenario("scaffolding"), _make_scenario("rigor")]
+    annotations = [_make_annotation("scaffolding", []), _make_annotation("rigor", [])]
+    for sid, scenario, annotation in zip(("s1", "s2"), scenarios, annotations):
+        scenario.id = annotation.scenario_id = sid
+
+    assert aggregate(scenarios, annotations)["rigor_calibrated"]["score"] == 1.0
+    with pytest.raises(ValueError, match="s1.*s2"):
+        aggregate(scenarios, annotations[::-1])
+
+
 # ---------------------------------------------------------------------------
 # Golden test
 # ---------------------------------------------------------------------------

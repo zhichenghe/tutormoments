@@ -54,6 +54,9 @@ def aggregate(scenarios: list, annotations: list) -> dict:
         scenarios: list of tutormoments.moments.Moment objects (canonical order).
         annotations: list of tutormoments.scoring.Annotation objects, parallel to scenarios.
 
+    Raises:
+        ValueError: If the lists differ in length or a pair has conflicting IDs.
+
     Returns:
         {
           "n_scenarios": int,
@@ -100,7 +103,13 @@ def aggregate(scenarios: list, annotations: list) -> dict:
     scaf_over_yes = 0  # scaffold-gold + over-scaffold emitted (reported, not scored)
     rig_clean_yes = 0  # rigor-gold + action right + no over-scaffold
 
-    for scenario, annotation in zip(scenarios, annotations):
+    for scenario, annotation in zip(scenarios, annotations, strict=True):
+        # Keep supporting lightweight inputs that only carry the scoring fields.
+        sid = getattr(scenario, "id", None)
+        aid = getattr(annotation, "scenario_id", None)
+        if sid is not None and aid is not None and sid != aid:
+            raise ValueError(f"Scenario {sid!r} paired with annotation for {aid!r}")
+
         n_total += 1
 
         # scenario.dimension is set from situation_label_agg at build time.
